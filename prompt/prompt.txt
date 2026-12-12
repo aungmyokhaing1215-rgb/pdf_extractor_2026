@@ -70,4 +70,28 @@ Plaintext
 Review the entire `myanmar_pdf_ocr` codebase against `project_Structure.md`:
 1. Verify all imports, signals/slots, thread cleanup on window close, and empty/corrupt PDF or missing Tesseract `mya` error dialogs work safely.
 2. Add a `pyinstaller` spec or build command notes in `README.md` (including how to bundle `data/` and handle `TESSDATA_PREFIX` / `tesseract.exe` on Windows 10).
-3. Summarize any bugs fixed and list exact commands to run tests/app and build the `.exe`.
+3. Summarize any bugs fixed and list exact commands to run tests/app and build the `.exe`. 
+
+-------------
+ထပ်ထည့်နိုင်တဲ့ feature တွေကို ဦးစားပေးအလိုက် စီပြထားပါတယ်။
+
+**အရေးကြီးဆုံး**
+- **Search & Replace**: စာမျက်နှာအားလုံးထဲ ရှာဖွေ၊ block ကို highlight လုပ်ပြီး တိုက်ရိုက် jump လုပ်နိုင်ခြင်း။
+- **Searchable PDF export**: OCR လုပ်ထားတဲ့ စာသားကို PDF text layer အဖြစ် ထည့်ထုတ်ခြင်း၊ **DOCX export** နဲ့ block ကို copy လုပ်နိုင်ခြင်း။
+- **OCR အရည်အသွေး**: `mya+eng` ပေါင်းသုံးခြင်း၊ Zawgyi/Unicode အလိုအလျောက် ခွဲခြားပြီး ပြောင်းခြင်း၊ deskew/denoise၊ PSM နဲ့ preprocessing ကို UI ကနေ ချိန်ညှိနိုင်ခြင်း။
+- **Autosave + Recent Sessions + crash recovery**: လုပ်ငန်းမပျက်အောင် session ကို အလိုအလျောက် သိမ်းခြင်း။
+
+**UI/UX**
+- Page thumbnails၊ zoom/rotate၊ fit width/page၊ page range ရွေးပြီး process လုပ်ခြင်း၊ PDF ကို drag-and-drop လုပ်ခြင်း။
+- Edit အတွက် **Undo/Redo**၊ block ခွဲ/ပေါင်း (split/merge) လုပ်ခြင်း၊ keyboard shortcuts ပိုမိုထည့်ခြင်း။
+
+**Batch နဲ့ စီမံခန့်ခွဲမှု**
+- PDF အများကြီးကို tab အလိုက် ဖွင့်ခြင်း၊ batch queue၊ image-only page တွေကိုပဲ ရွေးပြီး OCR လုပ်ခြင်း၊ page အများကြီးကို parallel OCR လုပ်ခြင်း။
+
+**ဖြန့်ဖြူးမှု**
+- Tesseract ကို portable အဖြစ် app နဲ့အတူ bundle လုပ်ခြင်း၊ Windows installer၊ app icon နဲ့ version info ထည့်ခြင်း။
+
+**တိကျမှု**
+- Column-aware reading order၊ header/footer ဖယ်ရှားခြင်း၊ table extraction နဲ့ layout ထိန်းသိမ်းခြင်း။
+
+ကျွန်တော်အကြံပြုချက်အနေနဲ့ **Search & Replace** နဲ့ **Searchable PDF/DOCX export** ကို အရင်ဆုံး လုပ်ဖို့ အသင့်ဆုံးပါ။

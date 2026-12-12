@@ -104,11 +104,16 @@ class PdfService:
             text = text_helper.clean_text(str(raw[4]))
             if not text:
                 continue
+            block_rect = pymupdf.Rect(
+                float(raw[0]), float(raw[1]), float(raw[2]), float(raw[3])
+            )
+            if page.rotation:
+                block_rect = block_rect * page.rotation_matrix
             rect = (
-                round(float(raw[0]) - origin_x, 2),
-                round(float(raw[1]) - origin_y, 2),
-                round(float(raw[2]) - origin_x, 2),
-                round(float(raw[3]) - origin_y, 2),
+                round(block_rect.x0 - origin_x, 2),
+                round(block_rect.y0 - origin_y, 2),
+                round(block_rect.x1 - origin_x, 2),
+                round(block_rect.y1 - origin_y, 2),
             )
             blocks.append(
                 TextBlock(

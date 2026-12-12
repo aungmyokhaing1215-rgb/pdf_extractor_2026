@@ -93,6 +93,8 @@ class PageItemWidget(QWidget):
 
     def _summary(self, page: PageRecord) -> str:
         if page.status in (STATUS_DONE, STATUS_READING):
+            if page.text is not None:
+                return "edited text"
             if page.status != STATUS_DONE and page.block_count == 0:
                 return "reading…"
             summary = f"{page.block_count} blocks" if page.block_count else "0 blocks"

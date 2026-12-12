@@ -125,6 +125,9 @@ class PdfServiceTests(unittest.TestCase):
         digital.insert_text((20, 40), "Digital page with enough detectable text.")
         scanned = doc.new_page(width=200, height=200)
         scanned.insert_image(scanned.rect, filename=str(image_path))
+        rotated = doc.new_page(width=200, height=300)
+        rotated.insert_text((20, 260), "Rotated digital page with detectable text.")
+        rotated.set_rotation(90)
         self.pdf_path = self.root / "sample.pdf"
         doc.save(self.pdf_path)
         doc.close()
@@ -153,6 +156,18 @@ class PdfServiceTests(unittest.TestCase):
         blocks = [TextBlock(index=0, text="x", rect=(0, 0, 100, 50), source="ocr")]
         self.service.normalize_image_blocks(1, blocks, image_width=200, image_height=200)
         self.assertEqual(blocks[0].rect, (0.0, 0.0, 100.0, 50.0))
+
+    def test_rotated_page_blocks_fit_rendered_rect(self) -> None:
+        _x0, _y0, width, height = self.service.page_rect(2)
+        blocks = self.service.extract_digital_blocks(2)
+        self.assertTrue(blocks)
+        for block in blocks:
+            self.assertGreaterEqual(block.rect[0], 0)
+            self.assertGreaterEqual(block.rect[1], 0)
+            self.assertLessEqual(block.rect[2], width + 0.5)
+            self.assertLessEqual(block.rect[3], height + 0.5)
+        image = self.service.render_page(2, 72)
+        self.assertEqual((image.width, image.height), (300, 200))
 
     def test_corrupt_pdf_raises(self) -> None:
         bad = self.root / "bad.pdf"
@@ -207,4 +222,11 @@ class ExporterTests(unittest.TestCase):
         facade = exporter.SessionExporter(self.root / "sessions", self.root / "exports")
         saved = facade.save(self.session)
         restored = facade.load(saved)
-        self.ass
+        self.assertEqual(restored.page_count, 2)
+        self.assertEqual(restored.pages[0].effective_text(), "keep this")
+        target = facade.export_default(restored, "txt")
+        self.assertTrue(target.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
