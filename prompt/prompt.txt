@@ -1,0 +1,73 @@
+# Project Structure: Myanmar PDF Reader & OCR Desktop App
+
+## Overview
+An offline-only Windows 10 desktop application built with Python and PySide6 that extracts text from digital PDFs directly via PyMuPDF (`fitz`) and runs offline Myanmar OCR (`mya`) via Tesseract (`pytesseract`) on scanned or image-based pages, styled after a 3-pane document OCR reader/editor UI.
+
+## Directory Layout
+```text
+myanmar_pdf_ocr/
+├── main.py                        # Application entry point, QApplication & dark theme setup
+├── requirements.txt               # Python dependencies (PySide6, pymupdf, pillow, pytesseract, pyinstaller)
+├── README.md                      # Setup instructions (Tesseract mya.traineddata, .venv, running & building .exe)
+├── project_Structure.md           # Architecture & module specification
+├── app/
+│   ├── __init__.py
+│   ├── models/
+│   │   ├── __init__.py
+│   │   └── document_model.py      # Dataclasses for PageRecord, TextBlock, and ProjectSession
+│   ├── core/
+│   │   ├── __init__.py
+│   │   ├── pdf_service.py         # PyMuPDF document loader, digital text detector, direct block extractor & pixmap renderer
+│   │   ├── ocr_engine.py          # Offline Tesseract wrapper (mya), DPI scaling, optional preprocessing & block builder
+│   │   ├── worker.py              # QThread hybrid batch processor supporting Pause, Resume, Stop & per-page Re-OCR
+│   │   └── exporter.py            # Export session to TXT, Markdown, HTML, and JSON project state
+│   ├── ui/
+│   │   ├── __init__.py
+│   │   ├── main_window.py         # Top control bar, 3-pane QSplitter, status summary & signals wiring
+│   │   ├── page_list_widget.py    # Left sidebar: page list, status badges (Not read yet / Reading... / Done / Skipped) & block counts
+│   │   ├── pdf_canvas_widget.py   # Center pane: PDF page canvas, Show blocks toggle & clickable block bounding boxes
+│   │   └── result_panel.py        # Right pane: Read / Edit text / HTML tabs, block-numbered view & live text sync
+│   └── utils/
+│       ├── __init__.py
+│       └── text_helper.py         # Whitespace cleanup, line joining & safe Myanmar Unicode normalization helpers
+└── data/
+    └── sessions/                  # Saved JSON project/session files 
+
+
+    ------------------------- 
+    #### Part 1: Project Skeleton, Models & `PdfService` + `OcrEngine`
+```text
+Read `project_Structure.md` carefully. Create the base project files for Part 1:
+1. `requirements.txt` and `README.md` (include Windows 10 `.venv` setup, installing Tesseract OCR with `mya.traineddata`, configuring `tesseract_cmd` fallback paths, and building a standalone `.exe` with PyInstaller).
+2. `app/models/document_model.py`: Define clean dataclasses (`TextBlock` with `index`, `rect` normalized `(x0, y0, x1, y1)`, `text`, `skipped: bool`; `PageRecord` with `page_index`, `status`, `source_mode` `"Direct" | "OCR" | ""`, `blocks: list[TextBlock]`, `text: str`; and `ProjectSession`).
+3. `app/core/pdf_service.py`: Implement `PdfService` using `fitz` (`PyMuPDF`) to open PDFs, check if a page has direct digital text (`min_chars=20`), extract text blocks with normalized bounding boxes, and render `QPixmap` / `PIL.Image` at target DPI.
+4. `app/core/ocr_engine.py`: Implement offline-only `OcrEngine` using `pytesseract` (`lang="mya"` by default) and `pytesseract.image_to_data` to group words into numbered `TextBlock` items with normalized coordinates. Keep external network calls completely out.
+5. `app/utils/text_helper.py`: Add clean text formatting/normalization helpers that preserve Myanmar Unicode characters accurately without corrupting vowel signs, medial consonants, or stacked/virama sequences.
+
+Keep code modular, strongly typed, and well-commented. Do not build the full UI yet.
+---------------------------------------
+Part 2: Hybrid QThread Worker (Pause / Resume / Per-Page Re-OCR) & Exporter
+Plaintext
+Based on `project_Structure.md` and `app/models/document_model.py`, implement Part 2:
+1. `app/core/worker.py`: Implement `HybridPdfWorker(QThread)` supporting full-document batch processing and single-page forced OCR (`force_ocr_page_index: int | None`).
+   - Support `pause()`, `resume()`, and `stop()` cleanly without freezing the UI.
+   - For each page in batch mode: emit `page_started(page_idx)`, check if direct text meets `min_direct_chars` (use `PdfService` direct extraction as `"Direct"`), otherwise run `OcrEngine` (`"OCR"`), and emit `page_done(page_idx, page_record)` plus `progress_updated(done_count, total_count)`.
+2. `app/core/exporter.py`: Implement `SessionExporter` to save/load `.json` sessions under `data/sessions/` and export extracted text to `.txt`, `.md`, and `.html` (excluding `skipped` blocks and respecting manual edits in `PageRecord.text`).
+------------------
+Part 3: 3-Pane UI (PageListWidget, PdfCanvasWidget, ResultPanel, MainWindow) & main.py
+Plaintext
+Based on `project_Structure.md`, the attached reference screenshot layout, and Parts 1–2, implement Part 3 and `main.py`:
+1. `app/ui/page_list_widget.py` (Left pane): Display pages with status (`Not read yet`, `Reading...`, `Done`, `Skipped`), source badge (`Direct` / `OCR`), and block summary (e.g., `6 blocks • 1 skipped`). Support clicking a page to select it and a context menu action to mark a page as `Skipped` or `Not read yet`.
+2. `app/ui/pdf_canvas_widget.py` (Center pane): Render the selected PDF page centered with aspect ratio preserved, draw block bounding boxes and numbered badges when `Show blocks` is checked, dim/style skipped blocks differently, and allow clicking a bounding box to toggle `skipped` on/off and emit a signal so `ResultPanel` updates cleanly.
+3. `app/ui/result_panel.py` (Right pane): Provide `Read`, `Edit text`, and `HTML` tabs.
+   - `Read` tab: show clean formatted blocks/text with block numbers.
+   - `Edit text` tab: allow editing the page's text directly and sync changes back to `PageRecord` and `Read`/`HTML` views.
+   - `HTML` tab: show rendered HTML preview of the page's blocks/text.
+4. `app/ui/main_window.py` & `main.py`: Assemble the top bar (`Open PDF`, document title & page count, progress bar, `Pause`/`Resume`, `Re-OCR Page`, `Save Session`, `Export...`) and a 3-pane `QSplitter` using a clean dark UI palette (`#18191c` background, `#212328` panels, `#2b2e36` controls, crisp borders, and high-contrast text) so the app runs cleanly via `python main.py`.
+-------------------------------------------
+Part 4: Polish, Error Handling & PyInstaller Packaging Check
+Plaintext
+Review the entire `myanmar_pdf_ocr` codebase against `project_Structure.md`:
+1. Verify all imports, signals/slots, thread cleanup on window close, and empty/corrupt PDF or missing Tesseract `mya` error dialogs work safely.
+2. Add a `pyinstaller` spec or build command notes in `README.md` (including how to bundle `data/` and handle `TESSDATA_PREFIX` / `tesseract.exe` on Windows 10).
+3. Summarize any bugs fixed and list exact commands to run tests/app and build the `.exe`.
